@@ -74,6 +74,20 @@ class RetroTest(unittest.TestCase):
         self.assertEqual(out["status"], "written")
         self.assertEqual(retro.build_digest(self.cfg, "2026-01-05")[1], 0)
 
+    def test_cli_reports_failed_review_to_scheduler(self):
+        for status, expected in (
+            ("written", 0),
+            ("nothing to review", 0),
+            ("transcripts disabled", 1),
+            ("failed; sessions left for the next run", 1),
+        ):
+            with self.subTest(status=status), mock.patch.object(
+                cfgmod, "load", return_value=self.cfg
+            ), mock.patch.object(retro, "run", return_value={"status": status}), mock.patch(
+                "builtins.print"
+            ):
+                self.assertEqual(retro.main(["run"]), expected)
+
     def test_preexisting_or_symlink_daily_does_not_mark(self):
         daily = self.brain / "wiki/claude-retro/daily/2026-01-05.md"
         daily.parent.mkdir(parents=True)

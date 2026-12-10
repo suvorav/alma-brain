@@ -28,6 +28,43 @@ Then open Claude Code and ask normally. Per-tool config: [Claude Code](docs/agen
 
 Non-interactive import needs `--yes`. Without it, and without a terminal, init prints the scope and exits 2 without creating a brain. `--in-place --yes` indexes the folder where it is instead of copying. A single `.md` or `.txt` file is a memory export and is copied to `raw/imports/memory/`.
 
+## Daily conversation review
+
+### Claude Code
+
+Init schedules a 01:00 local retro when it finds exactly one Claude Code project with transcripts and the CLI is installed. On a machine with multiple projects, choose one explicitly. Run `claude auth status` as the OS account that will run the job and sign in with `claude auth login` if needed.
+
+In the brain's `teambrain.yaml`, set the following. Add the retro row to the existing list of jobs.
+
+```yaml
+retro:
+  enabled: true
+  transcripts: "~/.claude/projects/<chosen-project>/*.jsonl"
+  dir: ".private/claude-retro"
+  # Set claude_bin to the CLI's absolute path if it is missing from the scheduler's PATH.
+schedule:
+  jobs:
+    - {name: retro, run: "retro run", at: "01:00"}
+```
+
+Set `BRAIN_ROOT` to the brain directory for the commands below. Keep the report directory out of version control and the search index. Review reports before copying any durable lessons into the brain.
+
+```sh
+./brain schedule install --dry-run
+./brain retro run
+./brain retro status
+./brain schedule install
+./brain schedule status
+```
+
+A foreground run with an eligible session should report `written`, produce a dated review, and advance the ledger. `nothing to review` is a valid idle run. Verify the next scheduled run in `brain schedule status` and the retro log under the brain's state directory. A failed review leaves sessions pending for retry.
+
+### Codex, ChatGPT, and other providers
+
+For Codex and ChatGPT, schedule one daily Codex desktop heartbeat in the chat that maintains the brain. Give it the absolute brain path and the reflection workflow. Have it list eligible chats, read changed completed turns, and submit sanitized proposals for review. The automation needs the desktop app's chat tools and local filesystem access. Verify an unattended run by checking a dated receipt with counts per source, including unavailable sources and failures.
+
+For a hosted assistant such as Grok Bot, use its native scheduler only if it can read the authorized chats. If the provider offers exports and no scheduler, schedule a local review of those authorized exports. Track progress per source, keep raw turns private, and write sanitized proposals to the same brain. Give each source one job owner and check a successful scheduled run before counting it as covered. Alma currently provides a native transcript adapter for Claude Code. Other providers need their own collection workflow.
+
 ## Expected output
 
 ### `./setup.sh`
