@@ -299,8 +299,10 @@ def main(argv=None):
     elif a.command == "mark":
         print(f"marked {mark(cfg, a.until, a.exclude)} sessions")
     else:
-        print(json.dumps(run(cfg, a.until), ensure_ascii=False))
+        result = run(cfg, a.until)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] in {"written", "nothing to review"} else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
